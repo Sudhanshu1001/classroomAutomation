@@ -1,0 +1,14 @@
+# ── Core server (replaces Flask + Flask-SocketIO) ─────────────────────────────
+aiohttp>=3.9
+
+# ── Computer Vision ───────────────────────────────────────────────────────────
+opencv-python>=4.8
+numpy>=1.24
+
+# ── AI Models ─────────────────────────────────────────────────────────────────
+ultralytics>=8.0          # YOLOv8  — person detection
+insightface>=0.7          # ArcFace — face recognition
+onnxruntime>=1.16         # CPU inference backend
+
+# ── Optional: MQTT hardware relay ─────────────────────────────────────────────
+# paho-mqtt>=1.6

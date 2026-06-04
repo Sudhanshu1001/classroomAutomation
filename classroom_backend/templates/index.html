@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClassroomAI — Real-Time Monitoring</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-border: #1a1a2e;
+            --accent-1: #6366f1;
+            --accent-2: #8b5cf6;
+            --text-primary: #f0f0f0;
+            --text-secondary: #a0a0b0;
+            --text-muted: #707080;
+            --green: #10b981;
+            --red: #ef4444;
+            --orange: #f97316;
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* TOPBAR */
+        /* ═══════════════════════════════════════════════════════════ */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 32px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%);
+            border-bottom: 1px solid var(--bg-border);
+            backdrop-filter: blur(20px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .topbar-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .conn-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .conn-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--red);
+            transition: all 0.3s;
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+        }
+
+        .conn-dot.connected {
+            background: var(--green);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
+        }
+
+        .time-display {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* NAV TABS */
+        /* ═══════════════════════════════════════════════════════════ */
+        .nav-tabs {
+            display: flex;
+            gap: 0;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--bg-border);
+            padding: 0 32px;
+        }
+
+        .nav-tab {
+            flex: 0 0 auto;
+            padding: 16px 24px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            font-family: inherit;
+        }
+
+        .nav-tab:hover {
+            color: var(--accent-1);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .nav-tab.active {
+            color: var(--accent-1);
+            border-bottom-color: var(--accent-1);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CONTAINER & TABS */
+        /* ═══════════════════════════════════════════════════════════ */
+        .container {
+            padding: 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CARDS & GLASS */
+        /* ═══════════════════════════════════════════════════════════ */
+        .glass-card {
+            background: rgba(18, 18, 26, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--bg-border);
+            border-radius: var(--radius);
+            padding: 24px;
+            transition: all 0.3s;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 0 40px rgba(99, 102, 241, 0.1);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* MONITOR TAB */
+        /* ═══════════════════════════════════════════════════════════ */
+        .monitor-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        .camera-feed {
+            position: relative;
+            background: #000;
+            border: 1px solid var(--bg-border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            aspect-ratio: 16/9;
+        }
+
+        .camera-feed img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+        }
+
+        .camera-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 48px;
+        }
+
+        /* AC Alert Popup */
+        .ac-alert-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 9000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .ac-alert-overlay.active { display: flex; }
+        .ac-alert-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 48px 56px;
+            text-align: center;
+            max-width: 420px;
+            width: 90%;
+            animation: popBounce 0.45s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .ac-alert-card.turn-on { border: 2px solid var(--green); box-shadow: 0 0 80px rgba(16,185,129,0.3); }
+        .ac-alert-card.turn-off { border: 2px solid var(--orange); box-shadow: 0 0 80px rgba(249,115,22,0.3); }
+        .ac-alert-icon { font-size: 64px; margin-bottom: 16px; }
+        .ac-alert-title { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+        .ac-alert-sub { font-size: 14px; color: var(--text-secondary); margin-bottom: 28px; }
+        .ac-alert-btns { display: flex; gap: 12px; justify-content: center; }
+        .ac-alert-btn {
+            padding: 12px 28px; border: none; border-radius: 10px;
+            font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit;
+            transition: all 0.2s;
+        }
+        .ac-alert-btn:hover { transform: translateY(-2px); }
+        .ac-btn-confirm { background: var(--green); color: #fff; }
+        .ac-btn-confirm.off { background: var(--orange); }
+        .ac-btn-dismiss { background: var(--bg-border); color: var(--text-secondary); }
+
+        /* Classroom status panel */
+        .classroom-status {
+            background: rgba(18,18,26,0.6);
+            border: 1px solid var(--bg-border);
+            border-radius: var(--radius);
+            padding: 28px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .classroom-count {
+            font-size: 72px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+            transition: color 0.4s;
+        }
+        .classroom-count.occupied { color: var(--green); }
+        .classroom-count.empty { color: var(--red); }
+        .classroom-status-label {
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+        }
+        .classroom-status-badge {
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .classroom-status-badge.occupied { background: rgba(16,185,129,0.15); color: var(--green); }
+        .classroom-status-badge.empty { background: rgba(239,68,68,0.15); color: var(--red); }
+        .ac-status-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .ac-status-chip {
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid var(--bg-border);
+            background: rgba(255,255,255,0.03);
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+        .ac-status-chip.on {
+            background: rgba(99,102,241,0.15);
+            border-color: rgba(99,102,241,0.3);
+            color: var(--accent-1);
+        }
+
+        .person-box {
+            position: absolute;
+            border: 2px solid var(--green);
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.45);
+            pointer-events: none;
+        }
+
+        .person-box::after {
+            content: "PERSON";
+            position: absolute;
+            left: -2px;
+            top: -24px;
+            padding: 3px 7px;
+            border-radius: 6px 6px 6px 0;
+            background: var(--green);
+            color: #04110d;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .face-box {
+            position: absolute;
+            border: 2px solid var(--accent-1);
+            box-shadow: 0 0 16px rgba(99, 102, 241, 0.5);
+            pointer-events: none;
+        }
+
+        .face-box::after {
+            content: attr(data-label);
+            position: absolute;
+            left: -2px;
+            top: -24px;
+            max-width: 180px;
+            padding: 3px 7px;
+            border-radius: 6px 6px 6px 0;
+            background: var(--accent-1);
+            color: white;
+            font-size: 10px;
+            font-weight: 800;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .zone-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .zone-card {
+            background: rgba(18, 18, 26, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--bg-border);
+            border-radius: var(--radius);
+            padding: 24px;
+            position: relative;
+            border-left: 4px solid var(--red);
+            transition: all 0.3s;
+        }
+
+        .zone-card.occupied {
+            border-left-color: var(--green);
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.15);
+        }
+
+        .zone-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--bg-border);
+        }
+
+        .zone-name {
+            font-weight: 700;
+            font-size: 18px;
+            letter-spacing: 0.5px;
+        }
+
+        .zone-status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--green);
+        }
+
+        .zone-status-badge.empty {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+        }
+
+        .zone-occupancy {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: var(--accent-1);
+        }
+
+        .zone-label-small {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .appliance-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .appliance {
+            flex: 1;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--bg-border);
+            background: rgba(255, 255, 255, 0.02);
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .appliance.on {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: var(--accent-1);
+        }
+
+        .face-feed {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .face-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border-left: 3px solid var(--accent-1);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .face-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .face-conf {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .engine-stats {
+            background: rgba(18, 18, 26, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--bg-border);
+            border-radius: var(--radius);
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-item {
+            padding: 12px;
+            background: rgba(99, 102, 241, 0.08);
+            border-radius: 8px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--accent-1);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* ATTENDANCE TAB */
+        /* ═══════════════════════════════════════════════════════════ */
+        .attendance-toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--bg-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .toolbar-input:focus {
+            border-color: var(--accent-1);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+
+        .toolbar-button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+
+        .toolbar-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .attendance-table thead {
+            background: rgba(99, 102, 241, 0.05);
+            border-bottom: 1px solid var(--bg-border);
+        }
+
+        .attendance-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .attendance-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--bg-border);
+            font-size: 13px;
+        }
+
+        .attendance-table tbody tr {
+            transition: all 0.2s;
+        }
+
+        .attendance-table tbody tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-present {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--green);
+        }
+
+        .badge-absent {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* CAMERA TAB */
+        /* ═══════════════════════════════════════════════════════════ */
+        .camera-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .webcam-feed {
+            background: #000;
+            border-radius: var(--radius);
+            overflow: hidden;
+            aspect-ratio: 4/3;
+        }
+
+        .webcam-feed video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        .webcam-feed canvas {
+            display: none;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .detection-results {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .detection-item {
+            padding: 14px;
+            margin-bottom: 10px;
+            background: rgba(99, 102, 241, 0.08);
+            border-radius: 8px;
+            border-left: 3px solid var(--accent-1);
+        }
+
+        .detection-item.matched {
+            border-left-color: var(--green);
+            background: rgba(16, 185, 129, 0.08);
+        }
+
+        .detection-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .detection-roll {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .confidence-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+        }
+
+        .confidence-bar-bg {
+            flex: 1;
+            height: 6px;
+            background: var(--bg-border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .confidence-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* STUDENTS TAB */
+        /* ═══════════════════════════════════════════════════════════ */
+        .students-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .student-card {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .student-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(99, 102, 241, 0.2);
+        }
+
+        .student-avatar {
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .student-name {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .student-roll {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .student-emb {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--green);
+        }
+
+        .student-emb.no {
+            color: var(--orange);
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--bg-border);
+            border-radius: var(--radius);
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 24px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-border);
+            border: 1px solid var(--bg-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--accent-1);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+
+        .file-drop {
+            border: 2px dashed var(--bg-border);
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-drop:hover {
+            border-color: var(--accent-1);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .file-drop.filled {
+            border-color: var(--green);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .file-drop-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .file-drop-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .preview-img {
+            width: 100%;
+            margin-top: 12px;
+            border-radius: 8px;
+            max-height: 200px;
+            object-fit: cover;
+            display: none;
+        }
+
+        .preview-img.visible {
+            display: block;
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* ANALYTICS TAB */
+        /* ═══════════════════════════════════════════════════════════ */
+        .analytics-top {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 36px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .chart-container {
+            /* inherits from .glass-card class in HTML */
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+            height: 200px;
+            padding-top: 20px;
+        }
+
+        .bar {
+            flex: 1;
+            background: linear-gradient(180deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            border-radius: 6px 6px 0 0;
+            min-height: 4px;
+            transition: height 0.5s ease;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .bar:hover {
+            opacity: 0.8;
+        }
+
+        .bar-label {
+            position: absolute;
+            bottom: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .energy-breakdown {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .energy-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(99, 102, 241, 0.08);
+            border-radius: 8px;
+        }
+
+        .energy-label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .energy-bar {
+            flex: 1;
+            height: 6px;
+            background: var(--bg-border);
+            border-radius: 3px;
+            margin: 0 12px;
+            overflow: hidden;
+        }
+
+        .energy-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-1) 0%, var(--accent-2) 100%);
+            border-radius: 3px;
+        }
+
+        .energy-value {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-1);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* TOAST */
+        /* ═══════════════════════════════════════════════════════════ */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 16px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--bg-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            animation: slideInUp 0.3s ease;
+            z-index: 2000;
+            display: none;
+        }
+
+        .toast.active {
+            display: block;
+        }
+
+        .toast.success {
+            border-left: 3px solid var(--green);
+        }
+
+        .toast.error {
+            border-left: 3px solid var(--red);
+        }
+
+        @keyframes slideInUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* ATTENDANCE CAMERA */
+        /* ═══════════════════════════════════════════════════════════ */
+        .att-camera-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .att-webcam-box {
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            position: relative;
+        }
+
+        .att-webcam-box video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        .att-webcam-box canvas { display: none; }
+
+        .att-scan-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border: 2px solid transparent;
+            transition: border-color 0.3s;
+        }
+
+        .att-scan-overlay.scanning {
+            border-color: rgba(99, 102, 241, 0.4);
+            animation: scanPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes scanPulse {
+            0%, 100% { box-shadow: inset 0 0 30px rgba(99, 102, 241, 0.1); }
+            50% { box-shadow: inset 0 0 60px rgba(99, 102, 241, 0.25); }
+        }
+
+        .live-badge {
+            color: var(--red);
+            font-size: 11px;
+            font-weight: 700;
+            animation: livePulse 1.5s ease-in-out infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .att-detected-feed {
+            max-height: 420px;
+            overflow-y: auto;
+        }
+
+        .att-det-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            margin-bottom: 8px;
+            background: rgba(16, 185, 129, 0.08);
+            border-radius: 10px;
+            border-left: 3px solid var(--green);
+            animation: slideIn 0.3s ease;
+            transition: background 0.3s;
+        }
+
+        .att-det-item .tick { font-size: 24px; }
+        .att-det-item .info { flex: 1; }
+        .att-det-item .det-name { font-weight: 700; font-size: 14px; }
+        .att-det-item .det-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+        .att-det-item .det-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+        .present-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            text-transform: uppercase;
+        }
+        .att-det-item .det-time { font-size: 11px; color: var(--text-muted); }
+
+        /* DETECTION POPUP */
+        .det-popup {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+            pointer-events: none;
+        }
+
+        .det-popup.active { display: flex; }
+
+        .det-popup-card {
+            background: rgba(10, 10, 15, 0.96);
+            backdrop-filter: blur(30px);
+            border: 2px solid var(--green);
+            border-radius: 28px;
+            padding: 48px 72px;
+            text-align: center;
+            animation: popBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 100px rgba(16, 185, 129, 0.35);
+        }
+
+        @keyframes popBounce {
+            0% { transform: scale(0.4); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .det-popup-icon { font-size: 72px; margin-bottom: 16px; }
+        .det-popup-name { font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+        .det-popup-status {
+            font-size: 15px; font-weight: 700; color: var(--green);
+            text-transform: uppercase; letter-spacing: 3px; margin-bottom: 6px;
+        }
+        .det-popup-conf { font-size: 13px; color: var(--text-muted); }
+
+        /* ZONE EMPTY (RED) */
+        .zone-card.empty-zone {
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.12);
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* RESPONSIVE */
+        /* ═══════════════════════════════════════════════════════════ */
+        @media (max-width: 1200px) {
+            .monitor-grid { grid-template-columns: 1fr; }
+            .analytics-grid { grid-template-columns: 1fr; }
+            .analytics-top { grid-template-columns: repeat(2, 1fr); }
+            .camera-grid { grid-template-columns: 1fr; }
+            .att-camera-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .topbar { padding: 16px; flex-direction: column; gap: 12px; }
+            .nav-tabs { padding: 0 16px; overflow-x: auto; }
+            .container { padding: 16px; }
+            .monitor-grid { grid-template-columns: 1fr; }
+            .zone-grid { grid-template-columns: 1fr; }
+            .students-grid { grid-template-columns: repeat(2, 1fr); }
+            .analytics-top { grid-template-columns: 1fr; }
+            .modal-content { width: 95%; padding: 24px; }
+        }
+
+        /* ═══════════════════════════════════════════════════════════ */
+        /* SCROLLBAR */
+        /* ═══════════════════════════════════════════════════════════ */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.5);
+        }
+    </style>
+</head>
+<body>
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="topbar-left">
+        <div class="logo">🏫</div>
+        <div class="topbar-title">ClassroomAI</div>
+    </div>
+    <div class="topbar-right">
+        <div class="conn-indicator">
+            <div class="conn-dot" id="connDot"></div>
+            <span id="connStatus">Connecting…</span>
+        </div>
+        <div class="time-display" id="timeDisplay">00:00:00</div>
+    </div>
+</div>
+
+<!-- NAV TABS -->
+<div class="nav-tabs">
+    <button class="nav-tab active" data-tab="monitor">📊 Monitor</button>
+    <button class="nav-tab" data-tab="attendance">📹 Attendance</button>
+    <button class="nav-tab" data-tab="students">👥 Students</button>
+    <button class="nav-tab" data-tab="analytics">⚡ Analytics</button>
+</div>
+
+<!-- CONTAINER -->
+<div class="container">
+    <!-- ══════════════════ MONITOR TAB ══════════════════ -->
+    <div id="tab-monitor" class="tab-content active">
+        <div class="monitor-grid">
+            <div>
+                <div class="glass-card camera-feed">
+                    <img id="cameraImg" style="display:none">
+                    <div id="personBoxLayer" style="position:absolute;inset:0;pointer-events:none"></div>
+                    <div id="cameraPlaceholder" class="camera-placeholder">📹</div>
+                </div>
+            </div>
+            <div>
+                <!-- Classroom-wide occupancy status -->
+                <div class="classroom-status glass-card">
+                    <div class="classroom-count empty" id="classroomCount">0</div>
+                    <div class="classroom-status-label" id="classroomLabel">People in Classroom</div>
+                    <div><span class="classroom-status-badge empty" id="classroomBadge">🔴 Classroom Empty</span></div>
+                    <div class="ac-status-row">
+                        <span class="ac-status-chip" id="acChip">❄️ AC Off</span>
+                        <span class="ac-status-chip" id="fanChip">💨 Fan Off</span>
+                        <span class="ac-status-chip" id="lightChip">💡 Light Off</span>
+                    </div>
+                </div>
+
+                <div class="card-title" style="margin-top:24px">🔔 Detected Students</div>
+                <div class="glass-card face-feed" id="faceFeed">
+                    <div style="color:var(--text-muted);font-size:12px;padding:16px">Waiting for detections…</div>
+                </div>
+                <div class="card-title" style="margin-top:24px">⚙️ Engine Stats</div>
+                <div class="engine-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="calcOccupancy">0</div>
+                        <div class="stat-label">Persons Present</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statFrames">0</div>
+                        <div class="stat-label">Frames</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statFaces">0</div>
+                        <div class="stat-label">Faces Detected</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statAttendance">0</div>
+                        <div class="stat-label">Attendance Marked</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statUptime">0:00</div>
+                        <div class="stat-label">Uptime</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════ ATTENDANCE TAB ══════════════════ -->
+    <div id="tab-attendance" class="tab-content">
+        <!-- Server Camera + Detections -->
+        <div class="att-camera-grid">
+            <div class="glass-card">
+                <div class="card-title">📹 Server Camera — Auto Detection <span class="live-badge" id="attLiveBadge">● LIVE</span></div>
+                <div class="att-webcam-box">
+                    <img id="attCameraImg" style="width:100%;height:100%;object-fit:cover;display:none">
+                    <div id="attCameraPlaceholder" style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:13px">⏳ Waiting for server camera feed…</div>
+                    <div class="att-scan-overlay scanning" id="attScanOverlay"></div>
+                </div>
+                <div style="padding:12px 0 0;display:flex;align-items:center;gap:8px">
+                    <div style="width:8px;height:8px;border-radius:50%;background:var(--green);animation:livePulse 1.5s infinite"></div>
+                    <span style="font-size:12px;color:var(--text-muted)">Python engine processing every frame — attendance marked automatically</span>
+                </div>
+            </div>
+            <div class="glass-card">
+                <div class="card-title">🎯 Detected Persons <span id="attDetCount" style="font-size:12px;color:var(--green);margin-left:8px"></span></div>
+                <div class="att-detected-feed" id="attDetectedFeed">
+                    <div data-placeholder style="color:var(--text-muted);font-size:12px;padding:16px">Engine running — faces will appear here automatically…</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Table -->
+        <div class="card-title">📋 Today's Attendance</div>
+        <div class="attendance-toolbar">
+            <input type="date" class="toolbar-input" id="attendanceDate">
+            <input type="text" class="toolbar-input" id="searchInput" placeholder="Search by name or roll…">
+            <button class="toolbar-button" onclick="exportCSV()">📥 Export CSV</button>
+        </div>
+        <div class="glass-card">
+            <table class="attendance-table">
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th>First Seen</th>
+                        <th>Last Seen</th>
+                        <th>Zone</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+                <tbody id="attendanceTbody">
+                    <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px">Loading…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <!-- ══════════════════ STUDENTS TAB ══════════════════ -->
+    <div id="tab-students" class="tab-content">
+        <div class="students-header">
+            <div class="card-title" style="margin-bottom:0">👥 Enrolled Students</div>
+            <button class="toolbar-button" onclick="openEnrollModal()">+ Enroll New</button>
+        </div>
+        <div class="students-grid" id="studentsGrid">
+            <div style="color:var(--text-muted);grid-column:1/-1">Loading…</div>
+        </div>
+    </div>
+
+    <!-- ══════════════════ ANALYTICS TAB ══════════════════ -->
+    <div id="tab-analytics" class="tab-content">
+        <div class="analytics-top">
+            <div class="glass-card metric-card">
+                <div class="metric-value" id="metricKwh">0</div>
+                <div class="metric-label">kWh Today</div>
+            </div>
+            <div class="glass-card metric-card">
+                <div class="metric-value" id="metricSaved">0</div>
+                <div class="metric-label">kWh Saved</div>
+            </div>
+            <div class="glass-card metric-card">
+                <div class="metric-value" id="metricCO2">0</div>
+                <div class="metric-label">kg CO₂ Avoided</div>
+            </div>
+        </div>
+
+        <div class="analytics-grid">
+            <div class="glass-card">
+                <div class="card-title">📈 Attendance Trend (7 days)</div>
+                <div class="bar-chart" id="attendanceChart"></div>
+            </div>
+            <div class="glass-card">
+                <div class="card-title">⚡ Energy by Zone</div>
+                <div class="energy-breakdown" id="energyBreakdown"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal" id="enrollModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title">➕ Enroll New Student</div>
+            <button class="modal-close" onclick="closeEnrollModal()">✕</button>
+        </div>
+        <form onsubmit="submitEnroll(event)">
+            <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" class="form-input" id="enrollName" placeholder="e.g. Aarav Sharma" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Roll Number *</label>
+                <input type="text" class="form-input" id="enrollRoll" placeholder="e.g. CS2024001" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Photo (Optional)</label>
+                <div class="file-drop" id="enrollDrop" onclick="document.getElementById('enrollPhoto').click()">
+                    <div class="file-drop-icon">📷</div>
+                    <div class="file-drop-text">Click or drag photo</div>
+                </div>
+                <input type="file" id="enrollPhoto" accept="image/*" style="display:none" onchange="onEnrollPhotoSelect(event)">
+                <img class="preview-img" id="enrollPreview">
+            </div>
+            <div style="display:flex;gap:12px;margin-top:24px">
+                <button type="submit" class="btn btn-primary" style="flex:1">✅ Enroll</button>
+                <button type="button" class="btn" style="flex:1;background:var(--bg-border);color:var(--text-secondary)" onclick="closeEnrollModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="registerFaceModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title">📸 Register Face</div>
+            <button class="modal-close" onclick="closeRegisterFaceModal()">✕</button>
+        </div>
+        <form onsubmit="submitRegisterFace(event)">
+            <div class="form-group">
+                <label class="form-label">Select Student *</label>
+                <select class="form-select" id="registerFaceStudent" required></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Live Camera Feed *</label>
+                <div class="camera-feed" style="position: relative; overflow: hidden; background: #000; border-radius: var(--radius); aspect-ratio: 16/9;">
+                    <img id="registerFaceImg" style="width: 100%; height: 100%; object-fit: cover; display: none;" />
+                    <div id="registerFacePlaceholder" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#888;">Waiting for server camera...</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:24px">
+                <button type="button" class="btn btn-primary" style="flex:1" id="btnFreezeFace" onclick="freezeFace()">🛑 Freeze Frame</button>
+                <button type="button" class="btn btn-primary" style="flex:1; display:none; background:var(--orange)" id="btnRetakeFace" onclick="retakeFace()">🔄 Retake</button>
+                <button type="submit" class="btn" style="flex:1; background:var(--green); display:none" id="btnSubmitFace">📸 Capture & Register</button>
+                <button type="button" class="btn" style="flex:1;background:var(--bg-border);color:var(--text-secondary)" onclick="closeRegisterFaceModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- AC ALERT POPUP -->
+<div class="ac-alert-overlay" id="acAlertOverlay">
+    <div class="ac-alert-card" id="acAlertCard">
+        <div class="ac-alert-icon" id="acAlertIcon">❄️</div>
+        <div class="ac-alert-title" id="acAlertTitle">Turn ON the AC</div>
+        <div class="ac-alert-sub" id="acAlertSub">Students detected in the classroom</div>
+        <div class="ac-alert-btns">
+            <button class="ac-alert-btn ac-btn-confirm" id="acAlertConfirmBtn" onclick="dismissAcAlert(true)">✅ Got it</button>
+            <button class="ac-alert-btn ac-btn-dismiss" onclick="dismissAcAlert(false)">⏰ Remind Later</button>
+        </div>
+    </div>
+</div>
+
+<!-- DETECTION POPUP -->
+<div class="det-popup" id="detPopup">
+    <div class="det-popup-card">
+        <div class="det-popup-icon">✅</div>
+        <div class="det-popup-name" id="detPopupName">—</div>
+        <div class="det-popup-status">PRESENT</div>
+        <div class="det-popup-conf" id="detPopupConf">—</div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   MAIN APPLICATION
+   ═══════════════════════════════════════════════════════════════════ */
+
+// State
+let ws = null;
+let wsReconnectAttempts = 0;
+const wsMaxRetries = 5;
+let wsReconnectDelay = 1000;
+let startTime = Date.now();
+let currentLatestSnapshot = null;
+let allStudents = [];
+
+// Attendance detection state (server-driven, no browser webcam)
+let detectedThisSession = new Set();
+
+// ═══════════════════════════════════════════════════════════════════
+// WEBSOCKET
+// ═══════════════════════════════════════════════════════════════════
+function connectWebSocket() {
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = protocol + '//' + location.host + '/ws';
+    
+    try {
+        ws = new WebSocket(wsUrl);
+        
+        ws.onopen = () => {
+            console.log('WebSocket connected');
+            wsReconnectAttempts = 0;
+            wsReconnectDelay = 1000;
+            updateConnStatus(true);
+        };
+        
+        ws.onmessage = (event) => {
+            try {
+                const msg = JSON.parse(event.data);
+                if (msg.event === 'classroom_update' && msg.data) {
+                    currentLatestSnapshot = msg.data;
+                    updateMonitorTab(msg.data);
+                    updateAttendanceFromEngine(msg.data);
+                }
+            } catch (e) {
+                console.error('Message parse error:', e);
+            }
+        };
+        
+        ws.onerror = (error) => {
+            console.error('WebSocket error:', error);
+            updateConnStatus(false);
+        };
+        
+        ws.onclose = () => {
+            console.log('WebSocket closed');
+            updateConnStatus(false);
+            attemptReconnect();
+        };
+    } catch (e) {
+        console.error('WebSocket creation error:', e);
+        updateConnStatus(false);
+        attemptReconnect();
+    }
+}
+
+function attemptReconnect() {
+    if (wsReconnectAttempts >= wsMaxRetries) {
+        console.log('Max reconnect attempts reached, falling back to polling');
+        startPolling();
+        return;
+    }
+    
+    wsReconnectAttempts++;
+    console.log(`Reconnecting in ${wsReconnectDelay}ms (attempt ${wsReconnectAttempts}/${wsMaxRetries})`);
+    setTimeout(connectWebSocket, wsReconnectDelay);
+    wsReconnectDelay = Math.min(wsReconnectDelay * 1.5, 10000);
+}
+
+function updateConnStatus(connected) {
+    const dot = document.getElementById('connDot');
+    const status = document.getElementById('connStatus');
+    
+    if (connected) {
+        dot.classList.add('connected');
+        status.textContent = 'Connected';
+    } else {
+        dot.classList.remove('connected');
+        status.textContent = 'Disconnected';
+    }
+}
+
+// Fallback polling
+let pollInterval = null;
+function startPolling() {
+    if (pollInterval) return;
+    console.log('Starting fallback polling');
+    pollInterval = setInterval(async () => {
+        try {
+            const res = await fetch('/api/zones/status');
+            const data = await res.json();
+            if (data && data.zones) {
+                currentLatestSnapshot = data;
+                updateMonitorTab(data);
+                updateAttendanceFromEngine(data);
+            }
+        } catch (e) {
+            console.error('Polling error:', e);
+        }
+    }, 5000);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        const tabName = tab.dataset.tab;
+        showTab(tabName);
+        
+        if (tabName === 'attendance') loadAttendanceData();
+        if (tabName === 'students') loadStudents();
+        if (tabName === 'analytics') loadAnalytics();
+    });
+});
+
+function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.querySelector(`[data-tab="${name}"]`).classList.add('active');
+    if (name === 'attendance' && currentLatestSnapshot) {
+        updateAttendanceFromEngine(currentLatestSnapshot);
+    }
+    if (name === 'monitor' && currentLatestSnapshot) {
+        updateMonitorTab(currentLatestSnapshot);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MONITOR TAB
+// ═══════════════════════════════════════════════════════════════════
+function updateMonitorTab(snapshot) {
+    // Camera preview
+    if (snapshot.frame_b64) {
+        const cameraImg = document.getElementById('cameraImg');
+        if (cameraImg && cameraImg.dataset.stream !== 'true') {
+            cameraImg.src = 'data:image/jpeg;base64,' + snapshot.frame_b64;
+            cameraImg.style.display = 'block';
+            document.getElementById('cameraPlaceholder').style.display = 'none';
+        }
+        const regImg = document.getElementById('registerFaceImg');
+        if (regImg && regImg.dataset.stream !== 'true' && document.getElementById('registerFaceModal').classList.contains('active') && !isFaceFrozen) {
+            regImg.src = 'data:image/jpeg;base64,' + snapshot.frame_b64;
+            regImg.style.display = 'block';
+            const ph = document.getElementById('registerFacePlaceholder');
+            if (ph) ph.style.display = 'none';
+        }
+    }
+
+    // Classroom-wide occupancy (summed from all zones)
+    const total = snapshot.total_occupancy || 0;
+    updateClassroomStatus(total, snapshot.zones || []);
+
+    updatePersonBoxes(snapshot);
+
+    // Face matches feed
+    if (snapshot.face_matches && snapshot.face_matches.length) {
+        updateFaceFeed(snapshot.face_matches);
+    }
+
+    // Engine stats
+    if (snapshot.engine_stats) {
+        const stats = snapshot.engine_stats;
+        document.getElementById('statFrames').textContent = stats.frames_processed || 0;
+        document.getElementById('statFaces').textContent = stats.faces_detected || 0;
+        document.getElementById('statAttendance').textContent = stats.attendance_marked || 0;
+        const uptime = Math.floor((Date.now() - startTime) / 1000);
+        const mins = Math.floor(uptime / 60);
+        const secs = uptime % 60;
+        document.getElementById('statUptime').textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+}
+
+// Track previous occupancy to detect transitions
+let _prevOccupancy = -1;
+
+function updateClassroomStatus(total, zones) {
+    const countEl = document.getElementById('classroomCount');
+    const badgeEl = document.getElementById('classroomBadge');
+    const occupancyEl = document.getElementById('calcOccupancy');
+    const occupied = total > 0;
+
+    if (countEl) {
+        countEl.textContent = total;
+        countEl.className = 'classroom-count ' + (occupied ? 'occupied' : 'empty');
+    }
+    if (badgeEl) {
+        badgeEl.className = 'classroom-status-badge ' + (occupied ? 'occupied' : 'empty');
+        badgeEl.textContent = occupied ? `🟢 ${total} Person${total > 1 ? 's' : ''} Present` : '🔴 Classroom Empty';
+    }
+    if (occupancyEl) occupancyEl.textContent = total;
+
+    // Aggregate appliance state across all zones
+    const acOn  = zones.some(z => z.ac_on);
+    const fanOn = zones.some(z => z.fan_on);
+    const lightOn = zones.some(z => z.light_on);
+    const acChip = document.getElementById('acChip');
+    const fanChip = document.getElementById('fanChip');
+    const lightChip = document.getElementById('lightChip');
+    if (acChip)    { acChip.className    = 'ac-status-chip' + (acOn    ? ' on' : ''); acChip.textContent    = acOn    ? '❄️ AC ON'    : '❄️ AC Off'; }
+    if (fanChip)   { fanChip.className   = 'ac-status-chip' + (fanOn   ? ' on' : ''); fanChip.textContent   = fanOn   ? '💨 Fan ON'   : '💨 Fan Off'; }
+    if (lightChip) { lightChip.className = 'ac-status-chip' + (lightOn ? ' on' : ''); lightChip.textContent = lightOn ? '💡 Light ON' : '💡 Light Off'; }
+
+    // AC popup on occupancy transitions
+    if (_prevOccupancy !== -1) {
+        if (_prevOccupancy === 0 && total > 0) {
+            showAcAlert('on');
+        } else if (_prevOccupancy > 0 && total === 0) {
+            showAcAlert('off');
+        }
+    }
+    _prevOccupancy = total;
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[ch]);
+}
+
+function updatePersonBoxes(snapshot) {
+    const layer = document.getElementById('personBoxLayer');
+    if (!layer) return;
+
+    const detections = snapshot.detections || [];
+    const faces = snapshot.face_matches || [];
+    const frameSize = snapshot.frame_size || {};
+    const frameWidth = frameSize.width || 0;
+    const frameHeight = frameSize.height || 0;
+    const cameraImg = document.getElementById('cameraImg');
+
+    if ((!detections.length && !faces.length) || !frameWidth || !frameHeight || !cameraImg) {
+        layer.innerHTML = '';
+        return;
+    }
+
+    const boxRect = layer.getBoundingClientRect();
+    if (!boxRect.width || !boxRect.height) {
+        layer.innerHTML = '';
+        return;
+    }
+
+    const imageAspect = frameWidth / frameHeight;
+    const layerAspect = boxRect.width / boxRect.height;
+    let renderedWidth = boxRect.width;
+    let renderedHeight = boxRect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (layerAspect > imageAspect) {
+        renderedWidth = boxRect.height * imageAspect;
+        offsetX = (boxRect.width - renderedWidth) / 2;
+    } else {
+        renderedHeight = boxRect.width / imageAspect;
+        offsetY = (boxRect.height - renderedHeight) / 2;
+    }
+
+    function normaliseBox(box) {
+        if (!box) return null;
+        if (Array.isArray(box) && box.length >= 4) {
+            return { x1: box[0], y1: box[1], x2: box[2], y2: box[3] };
+        }
+        if (typeof box === 'object') return box;
+        return null;
+    }
+
+    function boxStyle(box) {
+        const left = ((offsetX + (box.x1 / frameWidth) * renderedWidth) / boxRect.width) * 100;
+        const top = ((offsetY + (box.y1 / frameHeight) * renderedHeight) / boxRect.height) * 100;
+        const width = (((box.x2 - box.x1) / frameWidth) * renderedWidth / boxRect.width) * 100;
+        const height = (((box.y2 - box.y1) / frameHeight) * renderedHeight / boxRect.height) * 100;
+        return `left:${left}%;top:${top}%;width:${width}%;height:${height}%`;
+    }
+
+    const personBoxes = detections.map(det => {
+        return `<div class="person-box" style="${boxStyle(det)}"></div>`;
+    });
+
+    const faceBoxes = faces.map(face => {
+        const box = normaliseBox(face.bbox);
+        if (!box) return '';
+        const label = escapeHtml(face.name || face.student_name || 'FACE');
+        return `<div class="face-box" data-label="${label}" style="${boxStyle(box)}"></div>`;
+    }).filter(Boolean);
+
+    layer.innerHTML = personBoxes.concat(faceBoxes).join('');
+}
+
+function updateZoneCard(zone) {
+    const card = document.getElementById('zone-' + zone.zone);
+    if (!card) return;
+    
+    const isOccupied = zone.occupancy > 0;
+    card.className = 'zone-card glass-card' + (isOccupied ? ' occupied' : ' empty-zone');
+    
+    card.innerHTML = `
+        <div class="zone-label">
+            <div class="zone-name">Zone ${zone.zone}</div>
+            <div class="zone-status-badge ${isOccupied ? '' : 'empty'}">
+                ${isOccupied ? '👥 Occupied' : '🔴 Empty'}
+            </div>
+        </div>
+        <div class="zone-occupancy" style="color:${isOccupied ? 'var(--green)' : 'var(--red)'}">${zone.occupancy}</div>
+        <div class="zone-label-small">person${zone.occupancy !== 1 ? 's' : ''} detected</div>
+        <div class="appliance-row">
+            <div class="appliance ${zone.ac_on ? 'on' : ''}">❄️ AC</div>
+            <div class="appliance ${zone.fan_on ? 'on' : ''}">💨 Fan</div>
+            <div class="appliance ${zone.light_on ? 'on' : ''}">💡 Light</div>
+        </div>
+    `;
+}
+
+function updateFaceFeed(faces) {
+    const feed = document.getElementById('faceFeed');
+    let html = '';
+    faces.slice(0, 5).forEach(face => {
+        const conf = (face.confidence * 100).toFixed(0);
+        html += `<div class="face-item"><div class="face-name">${face.name || face.student_name || 'Unknown'}</div><div class="face-conf">${conf}% match confidence</div></div>`;
+    });
+    feed.innerHTML = html || '<div style="color:var(--text-muted);font-size:12px;padding:16px">Waiting for detections…</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AC ALERT
+// ═══════════════════════════════════════════════════════════════════
+let _acAlertCooldown = false;
+function showAcAlert(type) {
+    if (_acAlertCooldown) return;
+    _acAlertCooldown = true;
+    setTimeout(() => { _acAlertCooldown = false; }, 60000); // 1-min cooldown
+
+    const overlay = document.getElementById('acAlertOverlay');
+    const card    = document.getElementById('acAlertCard');
+    const icon    = document.getElementById('acAlertIcon');
+    const title   = document.getElementById('acAlertTitle');
+    const sub     = document.getElementById('acAlertSub');
+    const btn     = document.getElementById('acAlertConfirmBtn');
+
+    if (type === 'on') {
+        card.className  = 'ac-alert-card turn-on';
+        icon.textContent  = '❄️';
+        title.textContent = 'Turn ON the AC';
+        sub.textContent   = 'Students are present in the classroom!';
+        btn.className   = 'ac-alert-btn ac-btn-confirm';
+        btn.textContent = '✅ Got it';
+    } else {
+        card.className  = 'ac-alert-card turn-off';
+        icon.textContent  = '🔴';
+        title.textContent = 'Turn OFF the AC';
+        sub.textContent   = 'The classroom is now empty. Save energy!';
+        btn.className   = 'ac-alert-btn ac-btn-confirm off';
+        btn.textContent = '⚡ Turn Off AC';
+    }
+    overlay.classList.add('active');
+}
+function dismissAcAlert(confirmed) {
+    document.getElementById('acAlertOverlay').classList.remove('active');
+    if (confirmed) showToast('Reminder noted!', 'success');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ATTENDANCE TAB
+// ═══════════════════════════════════════════════════════════════════
+document.getElementById('attendanceDate').valueAsDate = new Date();
+
+async function loadAttendanceData() {
+    const date = document.getElementById('attendanceDate').value;
+    try {
+        const res = await fetch('/api/attendance/' + date);
+        const data = await res.json();
+        renderAttendance(data.attendance || []);
+    } catch (e) {
+        console.error('Attendance load error:', e);
+        showToast('Failed to load attendance data', 'error');
+    }
+}
+
+document.getElementById('attendanceDate').addEventListener('change', loadAttendanceData);
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+    const query = e.target.value.toLowerCase();
+    document.querySelectorAll('#attendanceTbody tr').forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(query) ? '' : 'none';
+    });
+});
+
+function renderAttendance(records) {
+    const tbody = document.getElementById('attendanceTbody');
+    if (!records.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px">No records</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = records.map(r => `
+        <tr>
+            <td>${r.roll_number}</td>
+            <td>${r.name}</td>
+            <td><span class="badge ${r.status === 'Present' ? 'badge-present' : 'badge-absent'}">${r.status}</span></td>
+            <td>${r.first_seen_at ? new Date(r.first_seen_at).toLocaleTimeString() : '—'}</td>
+            <td>${r.last_seen_at ? new Date(r.last_seen_at).toLocaleTimeString() : '—'}</td>
+            <td>${r.zone || '—'}</td>
+            <td>${r.confidence ? (r.confidence * 100).toFixed(0) + '%' : '—'}</td>
+        </tr>
+    `).join('');
+}
+
+function exportCSV() {
+    const rows = [['Roll', 'Name', 'Status', 'First Seen', 'Last Seen', 'Zone', 'Confidence']];
+    document.querySelectorAll('#attendanceTbody tr').forEach(tr => {
+        const cells = [...tr.querySelectorAll('td')].map(td => td.textContent.trim());
+        rows.push(cells);
+    });
+    
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'attendance_' + document.getElementById('attendanceDate').value + '.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ATTENDANCE — SERVER-DRIVEN (Python engine does all detection)
+// ═══════════════════════════════════════════════════════════════════
+function updateAttendanceFromEngine(snapshot) {
+    // Update attendance camera feed from server
+    if (snapshot.frame_b64) {
+        const img = document.getElementById('attCameraImg');
+        if (img && img.dataset.stream !== 'true') {
+            img.src = 'data:image/jpeg;base64,' + snapshot.frame_b64;
+            img.style.display = 'block';
+            const ph = document.getElementById('attCameraPlaceholder');
+            if (ph) ph.style.display = 'none';
+        }
+    }
+
+    // Process face matches
+    if (snapshot.face_matches && snapshot.face_matches.length) {
+        snapshot.face_matches.forEach(match => {
+            const key = match.student_id || match.name;
+            if (!detectedThisSession.has(key)) {
+                detectedThisSession.add(key);
+                showDetectionPopup(match);
+                addDetectedItem(match);
+                loadAttendanceData();
+            } else {
+                refreshDetectedItemTime(key);
+            }
+        });
+        const counter = document.getElementById('attDetCount');
+        if (counter) counter.textContent = `(${detectedThisSession.size} present)`;
+    }
+}
+
+function showDetectionPopup(match) {
+    const popup = document.getElementById('detPopup');
+    document.getElementById('detPopupName').textContent = match.student_name || match.name || 'Unknown';
+    document.getElementById('detPopupConf').textContent =
+        ((match.confidence || 0) * 100).toFixed(0) + '% match confidence';
+    popup.classList.add('active');
+    setTimeout(() => popup.classList.remove('active'), 2800);
+}
+
+function refreshDetectedItemTime(key) {
+    const el = document.querySelector(`[data-det-key="${key}"] .det-time`);
+    if (el) el.textContent = 'Last seen ' + new Date().toLocaleTimeString();
+}
+
+function addDetectedItem(match) {
+    const feed = document.getElementById('attDetectedFeed');
+    const ph = feed.querySelector('[data-placeholder]');
+    if (ph) ph.remove();
+
+    const key  = match.student_id || match.name;
+    const time = new Date().toLocaleTimeString();
+    const conf = ((match.confidence || 0) * 100).toFixed(0);
+    const name = match.student_name || match.name || 'Unknown';
+    const roll = match.roll_number || '';
+
+    const item = document.createElement('div');
+    item.className = 'att-det-item';
+    item.dataset.detKey = key;
+    item.innerHTML = `
+        <div class="tick">&#x2705;</div>
+        <div class="info">
+            <div class="det-name">${name}</div>
+            <div class="det-meta">${roll} &bull; ${conf}% confidence</div>
+        </div>
+        <div class="det-right">
+            <span class="present-badge">&#x2714; Present</span>
+            <span class="det-time">Marked at ${time}</span>
+        </div>
+    `;
+    feed.insertBefore(item, feed.firstChild);
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// STUDENTS TAB
+// ═══════════════════════════════════════════════════════════════════
+async function loadStudents() {
+    try {
+        const res = await fetch('/api/students/');
+        const data = await res.json();
+        allStudents = data.students || [];
+        renderStudents(allStudents);
+        updateRegisterFaceSelect();
+    } catch (e) {
+        console.error('Students load error:', e);
+    }
+}
+
+function renderStudents(students) {
+    const grid = document.getElementById('studentsGrid');
+    if (!students.length) {
+        grid.innerHTML = '<div style="color:var(--text-muted);grid-column:1/-1">No students enrolled yet</div>';
+        return;
+    }
+    
+    grid.innerHTML = students.map(s => `
+        <div class="glass-card student-card" onclick="openRegisterFaceModal(${s.id})">
+            <div class="student-avatar">👤</div>
+            <div class="student-name">${s.name}</div>
+            <div class="student-roll">${s.roll_number}</div>
+            <div class="student-emb ${s.has_embedding ? '' : 'no'}">
+                ${s.has_embedding ? '✅ Face Registered' : '❌ No Face'}
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateRegisterFaceSelect() {
+    const sel = document.getElementById('registerFaceStudent');
+    sel.innerHTML = '<option value="">— Select student —</option>' + 
+        allStudents.map(s => `<option value="${s.id}">${s.name} (${s.roll_number})</option>`).join('');
+}
+
+function openEnrollModal() {
+    document.getElementById('enrollModal').classList.add('active');
+}
+
+function closeEnrollModal() {
+    document.getElementById('enrollModal').classList.remove('active');
+    document.getElementById('enrollName').value = '';
+    document.getElementById('enrollRoll').value = '';
+    document.getElementById('enrollPhoto').value = '';
+    document.getElementById('enrollPreview').classList.remove('visible');
+    document.getElementById('enrollDrop').classList.remove('filled');
+}
+
+function onEnrollPhotoSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('enrollPreview').src = e.target.result;
+        document.getElementById('enrollPreview').classList.add('visible');
+        document.getElementById('enrollDrop').classList.add('filled');
+    };
+    reader.readAsDataURL(file);
+}
+
+async function submitEnroll(event) {
+    event.preventDefault();
+    
+    const name = document.getElementById('enrollName').value.trim();
+    const roll = document.getElementById('enrollRoll').value.trim();
+    
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('roll_number', roll);
+    
+    const photo = document.getElementById('enrollPhoto').files[0];
+    if (photo) fd.append('photo', photo);
+    
+    try {
+        const res = await fetch('/api/students/enroll', { method: 'POST', body: fd });
+        const data = await res.json();
+        
+        if (res.ok) {
+            showToast('✅ ' + name + ' enrolled successfully', 'success');
+            closeEnrollModal();
+            loadStudents();
+        } else {
+            showToast('❌ ' + (data.error || 'Enrollment failed'), 'error');
+        }
+    } catch (e) {
+        showToast('Network error', 'error');
+    }
+}
+
+let registerFaceStream = null;
+let isFaceFrozen = false;
+let frozenSnapshotB64 = null;
+
+function cameraStreamUrl() {
+    return '/api/camera/stream?ts=' + Date.now();
+}
+
+function latestFrameUrl() {
+    return '/api/camera/latest.jpg?ts=' + Date.now();
+}
+
+function startLowLatencyStreams() {
+    [
+        ['cameraImg', 'cameraPlaceholder'],
+        ['attCameraImg', 'attCameraPlaceholder']
+    ].forEach(([imgId, placeholderId]) => {
+        const img = document.getElementById(imgId);
+        const placeholder = document.getElementById(placeholderId);
+        if (!img || img.dataset.stream === 'true') return;
+        img.dataset.stream = 'true';
+        img.src = cameraStreamUrl();
+        img.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+    });
+}
+
+async function openRegisterFaceModal(studentId) {
+    document.getElementById('registerFaceStudent').value = studentId;
+    document.getElementById('registerFaceModal').classList.add('active');
+    
+    // Reset frozen state
+    isFaceFrozen = false;
+    frozenSnapshotB64 = null;
+    document.getElementById('btnFreezeFace').style.display = 'block';
+    document.getElementById('btnRetakeFace').style.display = 'none';
+    document.getElementById('btnSubmitFace').style.display = 'none';
+
+    // Pause detection on backend to maximize streaming FPS
+    fetch('/api/camera/pause', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ pause: true })
+    }).catch(console.error);
+
+    // Use the low-latency server MJPEG stream for registration.
+    const img = document.getElementById('registerFaceImg');
+    img.dataset.stream = 'true';
+    img.src = cameraStreamUrl();
+    img.style.display = 'block';
+    document.getElementById('registerFacePlaceholder').style.display = 'none';
+}
+
+function closeRegisterFaceModal() {
+    document.getElementById('registerFaceModal').classList.remove('active');
+    document.getElementById('registerFaceStudent').value = '';
+    const img = document.getElementById('registerFaceImg');
+    img.removeAttribute('src');
+    delete img.dataset.stream;
+
+    // Resume detection on backend
+    fetch('/api/camera/pause', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ pause: false })
+    }).catch(console.error);
+}
+
+// Legacy photo select removed
+function onRegisterPhotoSelect(event) {
+    // Left empty or remove if not referenced elsewhere
+}
+
+async function freezeFace() {
+    try {
+        const img = document.getElementById('registerFaceImg');
+        // Capture from the live img element using a canvas
+        const canvas = document.createElement('canvas');
+        canvas.width  = img.naturalWidth  || img.width  || 640;
+        canvas.height = img.naturalHeight || img.height || 480;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob(blob => {
+            if (!blob) { showToast('Camera not ready', 'error'); return; }
+            frozenSnapshotB64 = blob;
+            isFaceFrozen = true;
+            img.removeAttribute('data-stream');
+            img.src = URL.createObjectURL(blob);
+            img.style.display = 'block';
+            document.getElementById('btnFreezeFace').style.display = 'none';
+            document.getElementById('btnRetakeFace').style.display = 'block';
+            document.getElementById('btnSubmitFace').style.display = 'block';
+        }, 'image/jpeg', 0.92);
+    } catch (e) {
+        showToast('Camera feed not ready', 'error');
+    }
+}
+
+function retakeFace() {
+    isFaceFrozen = false;
+    frozenSnapshotB64 = null;
+    const img = document.getElementById('registerFaceImg');
+    img.dataset.stream = 'true';
+    img.src = cameraStreamUrl();
+    
+    document.getElementById('btnFreezeFace').style.display = 'block';
+    document.getElementById('btnRetakeFace').style.display = 'none';
+    document.getElementById('btnSubmitFace').style.display = 'none';
+}
+
+async function submitRegisterFace(event) {
+    event.preventDefault();
+    
+    const studentId = document.getElementById('registerFaceStudent').value;
+    
+    if (!studentId) {
+        showToast('Select student', 'error');
+        return;
+    }
+    
+    if (!frozenSnapshotB64) {
+        showToast('Please capture a face first', 'error');
+        return;
+    }
+    
+    const fd = new FormData();
+    fd.append('photos', frozenSnapshotB64, 'capture.jpg');
+    
+    try {
+        const res = await fetch(`/api/students/${studentId}/photo`, { method: 'POST', body: fd });
+        const data = await res.json();
+        
+        if (res.ok) {
+            showToast('✅ Face registered successfully', 'success');
+            closeRegisterFaceModal();
+            loadStudents();
+        } else {
+            showToast('❌ ' + (data.error || 'Registration failed'), 'error');
+        }
+    } catch (e) {
+        showToast('Network error', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ANALYTICS TAB
+// ═══════════════════════════════════════════════════════════════════
+async function loadAnalytics() {
+    try {
+        const [energyRes, trendRes] = await Promise.all([
+            fetch('/api/analytics/energy'),
+            fetch('/api/analytics/attendance/trend')
+        ]);
+        
+        const energy = await energyRes.json();
+        const trend = await trendRes.json();
+        
+        // Metrics
+        document.getElementById('metricKwh').textContent = (energy.total_kwh || 0).toFixed(2);
+        document.getElementById('metricSaved').textContent = (energy.savings_kwh || 0).toFixed(2);
+        document.getElementById('metricCO2').textContent = (energy.co2_saved_kg || 0).toFixed(2);
+        
+        // Attendance trend
+        renderAttendanceChart(trend);
+        
+        // Energy breakdown
+        renderEnergyBreakdown(energy.by_zone || {});
+    } catch (e) {
+        console.error('Analytics load error:', e);
+    }
+}
+
+function renderAttendanceChart(trend) {
+    const chart = document.getElementById('attendanceChart');
+    const labels = trend.labels || [];
+    const present = trend.present || [];
+    const max = Math.max(...present, 1);
+    
+    chart.innerHTML = labels.map((label, i) => {
+        const height = (present[i] / max) * 100;
+        return `
+            <div class="bar" style="height:${height}%; min-height:20px">
+                <div class="bar-label">${label.slice(5)}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderEnergyBreakdown(byZone) {
+    const container = document.getElementById('energyBreakdown');
+    const total = Object.values(byZone).reduce((a, b) => a + b, 1);
+    
+    container.innerHTML = Object.entries(byZone).map(([zone, kwh]) => {
+        const pct = (kwh / total) * 100;
+        return `
+            <div class="energy-item">
+                <div class="energy-label">Zone ${zone}</div>
+                <div class="energy-bar">
+                    <div class="energy-bar-fill" style="width:${pct}%"></div>
+                </div>
+                <div class="energy-value">${kwh.toFixed(2)} kWh</div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════════
+function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast active ' + type;
+    setTimeout(() => toast.classList.remove('active'), 3000);
+}
+
+function updateClock() {
+    const now = new Date();
+    document.getElementById('timeDisplay').textContent = now.toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+    startLowLatencyStreams();
+    connectWebSocket();
+    loadAttendanceData();
+    loadStudents();
+});
+
+// Drag & drop for files
+['enrollDrop', 'registerFaceDrop'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    
+    el.addEventListener('dragover', e => {
+        e.preventDefault();
+        el.style.borderColor = 'var(--accent-1)';
+    });
+    
+    el.addEventListener('dragleave', () => {
+        el.style.borderColor = 'var(--bg-border)';
+    });
+    
+    el.addEventListener('drop', e => {
+        e.preventDefault();
+        el.style.borderColor = 'var(--bg-border)';
+        
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            if (id === 'enrollDrop') {
+                document.getElementById('enrollPhoto').files = files;
+                onEnrollPhotoSelect({ target: { files } });
+            } else {
+                document.getElementById('registerFacePhoto').files = files;
+                onRegisterPhotoSelect({ target: { files } });
+            }
+        }
+    });
+});
+</script>
+</body>
+</html>
