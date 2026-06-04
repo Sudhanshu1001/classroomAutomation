@@ -4,7 +4,6 @@ Welcome to the **Classroom Automation System**! This project uses Artificial Int
 
 Here is a visual overview of what the system does:
 
-![Smart Classroom Overview](C:\Users\SUDHANSHU SINGH\.gemini\antigravity\brain\37e8847f-c977-48f2-9b70-ad2c8953b44d\smart_classroom_diagram_1778717304404.png)
 
 ---
 
